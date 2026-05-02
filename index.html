@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>페어틀 제작기</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        @font-face { font-family: 'Paperlogy'; src: url('Paperlogy-4Regular.ttf') format('truetype'); font-weight: 400; }
+        @font-face { font-family: 'Paperlogy'; src: url('Paperlogy-7Bold.ttf') format('truetype'); font-weight: 700; }
+        @font-face { font-family: 'Paperlogy'; src: url('Paperlogy-9Black.ttf') format('truetype'); font-weight: 900; }
+
+        :root { --frame-bg: #ffffff; --line-color: #222222; }
+        body { font-family: 'Paperlogy', sans-serif; margin: 0; display: flex; background: #f0f1f5; height: 100vh; color: #333; overflow: hidden; }
+
+        #editor { width: 400px; background: #fff; padding: 25px; overflow-y: auto; box-shadow: 10px 0 30px rgba(0,0,0,0.05); z-index: 10; flex-shrink: 0; }
+        .edit-group { margin-bottom: 20px; padding: 18px; border-radius: 15px; background: #fcfcfd; border: 1px solid #eef0f5; }
+        h3 { font-size: 15px; font-weight: 800; margin-bottom: 12px; color: #5c67f2; }
+        label { display: block; font-size: 11px; font-weight: 800; margin-bottom: 5px; color: #888; }
+        input[type="text"], textarea { width: 100%; padding: 10px; margin-bottom: 10px; border-radius: 8px; border: 1.5px solid #eee; box-sizing: border-box; font-family: 'Paperlogy', sans-serif; }
+        
+        .kw-tags-edit { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+        .kw-tag { background: var(--line-color); color: #fff; padding: 4px 10px; border-radius: 6px; font-size: 11px; cursor: pointer; font-weight: 700; }
+
+        .data-control { display: flex; gap: 10px; margin-bottom: 20px; }
+        .data-btn { flex: 1; padding: 12px; border: 1.5px solid #5c67f2; background: #fff; color: #5c67f2; border-radius: 10px; cursor: pointer; font-weight: 800; font-size: 13px; }
+
+        #preview-area { flex: 1; display: flex; align-items: flex-start; justify-content: center; padding: 40px; overflow: auto; background: #eaebef; }
+        
+        #pair-frame {
+            width: 1100px; min-width: 1100px; height: auto; min-height: 500px;
+            background-color: var(--frame-bg); border: 2px solid var(--line-color);
+            padding: 50px 40px; padding-bottom: 60px; box-sizing: border-box; display: block; position: relative; flex-shrink: 0;
+        }
+
+        .header { text-align: center; border-bottom: 2px solid var(--line-color); padding-bottom: 25px; margin-bottom: 20px; }
+        .pair-name { font-size: 44px; font-weight: 900; word-break: break-all; }
+        .view-keywords { font-size: 18px; color: #666; margin-top: 10px; display: flex; justify-content: center; gap: 8px; font-weight: 700; flex-wrap: wrap; }
+
+        .main-content { display: flex; justify-content: space-between; width: 100%; position: relative; }
+        
+        .char-side { width: 280px; display: flex; flex-direction: column; gap: 12px; flex-shrink: 0; }
+        .img-box { width: 280px; height: 280px; border: 2px solid var(--line-color); background: #f9f9f9; overflow: hidden; display: flex; align-items: center; justify-content: center; border-radius: 15px; }
+        .img-box img { width: 100%; height: 100%; object-fit: cover; }
+
+        .center-area { width: 420px; display: flex; flex-direction: column; gap: 10px; align-items: center; margin: 0 auto; }
+        .nanagom-container { display: flex; justify-content: center; gap: 10px; width: 100%; }
+        
+        .nanagom-box { width: 200px; height: 200px; border: 2px solid var(--line-color); background: #f9f9f9; overflow: hidden; display: flex; align-items: center; justify-content: center; border-radius: 15px; }
+        .nanagom-box img { width: 100%; height: 100%; object-fit: contain; }
+
+        .bubble-group { width: 100%; display: flex; flex-direction: column; gap: 8px; margin-top: 5px; } 
+        /* [수정] 말풍선 폰트 크기 상향 */
+        .bubble { max-width: 100%; padding: 12px 16px; border: 2px solid var(--line-color); background: #fff; border-radius: 16px; font-weight: 700; font-size: 16px; line-height: 1.5; box-sizing: border-box; word-break: break-all; overflow-wrap: break-word; }
+        .bubble.left { align-self: flex-start; border-bottom-left-radius: 2px; }
+        .bubble.right { align-self: flex-end; border-bottom-right-radius: 2px; }
+
+        .narrative-box { width: 100%; padding: 18px; border: 2px solid var(--line-color); background: #fff; min-height: 100px; box-sizing: border-box; margin-top: 5px; border-radius: 12px; }
+        /* [수정] 서사 텍스트 폰트 크기 상향 */
+        .narrative-text { font-size: 15px; line-height: 1.6; white-space: pre-wrap; word-break: break-all; }
+
+        .info-list { border-top: 2px solid var(--line-color); margin-top: 5px; }
+        /* [수정] 캐릭터 기본 정보 폰트 크기 상향 */
+        .info-item { display: flex; border-bottom: 1px solid #eee; padding: 10px 0; font-size: 16px; }
+        .info-label { font-weight: 900; width: 60px; flex-shrink: 0; }
+        .info-item div:last-child { word-break: break-all; overflow-wrap: break-word; }
+        
+        /* [수정] 캐릭터 특징 폰트 크기 조정 */
+        .char-etc { font-size: 14px; margin-top: 8px; line-height: 1.5; color: #444; min-height: 0; white-space: pre-wrap; word-break: break-all; }
+        /* [수정] 캐릭터 키워드 폰트 크기 조정 */
+        .char-keywords { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; font-size: 14px; font-weight: 800; color: var(--line-color); }
+
+        .color-chips { display: flex; justify-content: flex-start; gap: 10px; border-top: 1px solid #ddd; padding-top: 15px; margin-top: 25px; }
+        .chip-box { width: 40px; height: 40px; border: 1px solid var(--line-color); border-radius: 4px; }
+        .chip-unit { text-align: center; font-size: 10px; font-weight: 800; }
+
+        .commission-tag { position: absolute; bottom: 15px; left: 40px; font-size: 11px; font-weight: 700; color: #999; }
+    </style>
+</head>
+<body>
+
+<div id="editor">
+    <h2>페어틀 제작기</h2>
+    <div class="data-control">
+        <button class="data-btn" onclick="saveData()">데이터 저장</button>
+        <button class="data-btn" onclick="loadData()">불러오기</button>
+    </div>
+
+    <div class="edit-group">
+        <h3>기본 설정</h3>
+        <label>페어명</label><input type="text" id="in-pairName" oninput="update()">
+        <label>페어 키워드 (띄어쓰기/엔터)</label>
+        <input type="text" id="kw-pair-input" onkeydown="handleKw(event, 'pair')">
+        <div id="kw-pair-list" class="kw-tags-edit"></div>
+        <div style="display:flex; gap:10px;">
+            <div style="flex:1"><label>배경색</label><input type="color" id="in-frameBg" value="#ffffff" oninput="updateStyle()"></div>
+            <div style="flex:1"><label>선 색상</label><input type="color" id="in-lineColor" value="#222222" oninput="updateStyle()"></div>
+        </div>
+        <label style="margin-top:10px;">커미션주 표기</label><input type="text" id="in-commission" oninput="update()">
+    </div>
+
+    <div class="edit-group">
+        <h3>좌측 캐릭터</h3>
+        <input type="file" onchange="loadFile(event, 'c1-img')">
+        <input type="text" id="in-c1-name" placeholder="이름" oninput="update()">
+        <input type="text" id="in-c1-age" placeholder="나이" oninput="update()">
+        <input type="text" id="in-c1-height" placeholder="키" oninput="update()">
+        <label>캐릭터 키워드</label>
+        <input type="text" id="kw-c1-input" onkeydown="handleKw(event, 'c1')">
+        <div id="kw-c1-list" class="kw-tags-edit"></div>
+        <textarea id="in-c1-etc" placeholder="특징 및 성격" oninput="update()"></textarea>
+        <input type="text" id="in-c1-talk" placeholder="대사" oninput="update()">
+        <label>나나곰</label><input type="file" onchange="loadFile(event, 'n1-img')">
+        <div style="display:flex; gap:5px;"><input type="color" id="in-c1-hair" value="#777777" oninput="update()"><input type="color" id="in-c1-eyes" value="#555555" oninput="update()"><input type="color" id="in-c1-skin" value="#ffe0bd" oninput="update()"></div>
+    </div>
+
+    <div class="edit-group">
+        <h3>우측 캐릭터</h3>
+        <input type="file" onchange="loadFile(event, 'c2-img')">
+        <input type="text" id="in-c2-name" placeholder="이름" oninput="update()">
+        <input type="text" id="in-c2-age" placeholder="나이" oninput="update()">
+        <input type="text" id="in-c2-height" placeholder="키" oninput="update()">
+        <label>캐릭터 키워드</label>
+        <input type="text" id="kw-c2-input" onkeydown="handleKw(event, 'c2')">
+        <div id="kw-c2-list" class="kw-tags-edit"></div>
+        <textarea id="in-c2-etc" placeholder="특징 및 성격" oninput="update()"></textarea>
+        <input type="text" id="in-c2-talk" placeholder="대사" oninput="update()">
+        <label>나나곰</label><input type="file" onchange="loadFile(event, 'n2-img')">
+        <div style="display:flex; gap:5px;"><input type="color" id="in-c2-hair" value="#777777" oninput="update()"><input type="color" id="in-c2-eyes" value="#555555" oninput="update()"><input type="color" id="in-c2-skin" value="#ffe0bd" oninput="update()"></div>
+    </div>
+
+    <div class="edit-group">
+        <h3>서사 및 페어 설명</h3>
+        <textarea id="in-narrative" rows="3" oninput="update()"></textarea>
+    </div>
+    <button style="width:100%; height:50px; background:#5c67f2; color:#fff; border:none; border-radius:10px; font-weight:bold; cursor:pointer;" onclick="downloadImage()">이미지로 저장</button>
+</div>
+
+<div id="preview-area">
+    <div id="pair-frame">
+        <div class="header">
+            <div class="pair-name" id="view-pairName">PAIR NAME</div>
+            <div id="view-pair-keywords" class="view-keywords"></div>
+        </div>
+
+        <div class="main-content">
+            <div class="char-side">
+                <div class="img-box" id="view-c1-img"></div>
+                <div class="info-list">
+                    <div class="info-item"><div class="info-label">이름</div><div id="view-c1-name"></div></div>
+                    <div class="info-item"><div class="info-label">나이</div><div id="view-c1-age"></div></div>
+                    <div class="info-item"><div class="info-label">키</div><div id="view-c1-height"></div></div>
+                </div>
+                <div id="view-c1-keywords" class="char-keywords"></div>
+                <div class="char-etc" id="view-c1-etc"></div>
+                <div class="color-chips">
+                    <div class="chip-unit"><div class="chip-box" id="view-c1-hair"></div>HAIR</div>
+                    <div class="chip-unit"><div class="chip-box" id="view-c1-eyes"></div>EYES</div>
+                    <div class="chip-unit"><div class="chip-box" id="view-c1-skin"></div>SKIN</div>
+                </div>
+            </div>
+
+            <div class="center-area">
+                <div class="nanagom-container">
+                    <div class="nanagom-box" id="view-n1-img"></div>
+                    <div class="nanagom-box" id="view-n2-img"></div>
+                </div>
+                <div class="bubble-group">
+                    <div class="bubble left" id="view-c1-talk">...</div>
+                    <div class="bubble right" id="view-c2-talk">...</div>
+                </div>
+                <div class="narrative-box">
+                    <div class="narrative-text" id="view-narrative"></div>
+                </div>
+            </div>
+
+            <div class="char-side">
+                <div class="img-box" id="view-c2-img"></div>
+                <div class="info-list">
+                    <div class="info-item"><div class="info-label">이름</div><div id="view-c2-name"></div></div>
+                    <div class="info-item"><div class="info-label">나이</div><div id="view-c2-age"></div></div>
+                    <div class="info-item"><div class="info-label">키</div><div id="view-c2-height"></div></div>
+                </div>
+                <div id="view-c2-keywords" class="char-keywords"></div>
+                <div class="char-etc" id="view-c2-etc"></div>
+                <div class="color-chips">
+                    <div class="chip-unit"><div class="chip-box" id="view-c2-hair"></div>HAIR</div>
+                    <div class="chip-unit"><div class="chip-box" id="view-c2-eyes"></div>EYES</div>
+                    <div class="chip-unit"><div class="chip-box" id="view-c2-skin"></div>SKIN</div>
+                </div>
+            </div>
+        </div>
+        <div class="commission-tag" id="view-commission"></div>
+    </div>
+</div>
+
+<script>
+    let keywords = { pair: [], c1: [], c2: [] };
+    let imageMemory = {};
+
+    function updateStyle() {
+        document.documentElement.style.setProperty('--frame-bg', document.getElementById('in-frameBg').value);
+        document.documentElement.style.setProperty('--line-color', document.getElementById('in-lineColor').value);
+    }
+
+    function update() {
+        const fields = ['pairName', 'c1-name', 'c1-age', 'c1-height', 'c1-etc', 'c1-talk', 'c2-name', 'c2-age', 'c2-height', 'c2-etc', 'c2-talk', 'narrative', 'commission'];
+        fields.forEach(id => {
+            const el = document.getElementById('view-' + id);
+            if (el) el.innerText = document.getElementById('in-' + id).value;
+        });
+        ['c1-hair','c1-eyes','c1-skin','c2-hair','c2-eyes','c2-skin'].forEach(c => {
+            const colorVal = document.getElementById('in-'+c).value;
+            if(document.getElementById('view-'+c)) document.getElementById('view-'+c).style.backgroundColor = colorVal;
+        });
+    }
+
+    function loadFile(e, id) {
+        const file = e.target.files[0];
+        if(!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            imageMemory[id] = ev.target.result;
+            document.getElementById('view-'+id).innerHTML = `<img src="${ev.target.result}">`;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function handleKw(e, t) {
+        if (e.keyCode === 32 || e.keyCode === 13) {
+            e.preventDefault();
+            const val = e.target.value.trim();
+            if (val) {
+                keywords[t].push(val);
+                e.target.value = '';
+                renderKws(t);
+            }
+        }
+    }
+
+    function renderKws(t) {
+        const listEl = document.getElementById(`kw-${t}-list`);
+        const viewEl = document.getElementById(`view-${t}-keywords`);
+        listEl.innerHTML = viewEl.innerHTML = '';
+        keywords[t].forEach((k, idx) => {
+            const tag = document.createElement('span');
+            tag.className = 'kw-tag'; tag.innerText = k;
+            tag.onclick = () => { keywords[t].splice(idx, 1); renderKws(t); };
+            listEl.appendChild(tag);
+            const vTag = document.createElement('span');
+            vTag.innerText = '#' + k;
+            viewEl.appendChild(vTag);
+        });
+    }
+
+    function downloadImage() {
+        const frame = document.querySelector("#pair-frame");
+        html2canvas(frame, { 
+            scale: 2, useCORS: true, backgroundColor: null, width: 1100, height: frame.offsetHeight, scrollX: 0, scrollY: 0
+        }).then(canvas => {
+            const link = document.createElement('a');
+            link.download = `pair_frame_${Date.now()}.png`;
+            link.href = canvas.toDataURL();
+            link.click();
+        });
+    }
+
+    function saveData() {
+        const data = { inputs: {}, keywords: keywords, images: imageMemory };
+        document.querySelectorAll('input, textarea').forEach(input => { if(input.id) data.inputs[input.id] = input.value; });
+        const blob = new Blob([JSON.stringify(data)], {type: "application/json"});
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `pair_data_${Date.now()}.json`;
+        a.click();
+    }
+
+    function loadData() {
+        const picker = document.createElement('input');
+        picker.type = 'file'; picker.accept = '.json';
+        picker.onchange = e => {
+            const file = e.target.files[0];
+            const reader = new FileReader();
+            reader.onload = ev => {
+                const data = JSON.parse(ev.target.result);
+                for(const id in data.inputs) { if(document.getElementById(id)) document.getElementById(id).value = data.inputs[id]; }
+                keywords = data.keywords || { pair: [], c1: [], c2: [] };
+                renderKws('pair'); renderKws('c1'); renderKws('c2');
+                imageMemory = data.images || {};
+                for(const id in imageMemory) { if(document.getElementById('view-' + id)) document.getElementById('view-' + id).innerHTML = `<img src="${imageMemory[id]}">`; }
+                updateStyle(); update();
+            };
+            reader.readAsText(file);
+        };
+        picker.click();
+    }
+
+    updateStyle(); update();
+</script>
+</body>
+</html>
